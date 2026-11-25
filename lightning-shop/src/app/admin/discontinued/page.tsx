@@ -518,6 +518,8 @@ export default function AdminDiscontinuedListPage() {
 
                 <div className="mb-5">
                   <label className="block text-[13px] font-semibold mb-2 text-[#6E6058]">商品圖片 (最多 15 張)</label>
+                  <p className="mb-2 text-[12px] text-[#8C7B70]">第一張是封面。第二張會在列表滑過時換成背面或上身照。</p>
+                  <p className="mb-2 text-[12px] text-[#8C7B70]">第一張是封面。第二張會在列表滑過時換成背面或上身照。</p>
                   <div className="border-2 border-dashed border-[#EBE5DF] rounded-lg p-[25px_15px] text-center bg-white cursor-pointer hover:border-[#B35B48] transition relative">
                     <input type="file" accept="image/*" multiple onChange={handleEditImageSelection} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     <div className="text-[13px] text-[#7A6E65] pointer-events-none">

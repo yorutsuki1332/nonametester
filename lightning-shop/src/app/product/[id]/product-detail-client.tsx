@@ -3,12 +3,14 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { db, auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import firebase from 'firebase/compat/app';
 import SiteFooter from '@/components/SiteFooter';
 import ProductGallery from '@/components/ProductGallery';
 import ProductGuide from '@/components/ProductGuide';
 import ColorSwatches from '@/components/ColorSwatches';
+import BriefCopy from '@/components/BriefCopy';
+import { useWishlist } from '@/components/WishlistProvider';
 import { hotStockLabel } from '@/lib/stock-hint';
 import { withoutDocumentId } from '@/lib/errors';
 import type { CatalogColor, CatalogItem } from '@/lib/catalog';
@@ -54,8 +56,8 @@ export default function ProductDetailClient({
 
   // 會員與收藏狀態
   const [currentUser, setCurrentUser] = useState<firebase.User | null>(null);
-  const [currentAccountId, setCurrentAccountId] = useState('');
-  const [isFavorited, setIsFavorited] = useState(false);
+  const { saved, toggle } = useWishlist();
+  const isFavorited = !!saved[initialId];
 
   // 吐司通知狀態
   const [toastMessage, setToastMessage] = useState('');
@@ -75,57 +77,14 @@ export default function ProductDetailClient({
   }, []);
 
   useEffect(() => {
-    const unsubscribeAuth = auth.onAuthStateChanged(async (user) => {
-      setCurrentUser(user);
-      if (user) {
-        try {
-          const querySnapshot = await db.collection("users").where("uid", "==", user.uid).get();
-          if (!querySnapshot.empty) {
-            const userDoc = querySnapshot.docs[0];
-            const accountId = userDoc.id;
-            setCurrentAccountId(accountId);
-
-            // 即時監聽該商品的收藏狀態
-            if (initialId) {
-              db.collection("users").doc(accountId).collection("favorites").doc(initialId)
-                .onSnapshot((favDoc) => {
-                  setIsFavorited(favDoc.exists);
-                });
-            }
-          }
-        } catch (e) {
-          console.error("載入會員收藏狀態失敗", e);
-        }
-      } else {
-        setCurrentAccountId('');
-        setIsFavorited(false);
-      }
-    });
-
-    return () => unsubscribeAuth();
-  }, [initialId]);
+    return auth.onAuthStateChanged((user) => setCurrentUser(user));
+  }, []);
 
   // 🌟 切換愛心收藏狀態
   const handleToggleFavorite = async () => {
-    if (!currentUser || !currentAccountId) {
-      alert('請先登入會員以使用收藏功能！');
-      return;
-    }
     if (!initialId) return;
-
-    const favRef = db.collection("users").doc(currentAccountId).collection("favorites").doc(initialId);
-    const doc = await favRef.get();
-
-    if (doc.exists) {
-      await favRef.delete();
-      showToast('已取消收藏');
-    } else {
-      await favRef.set({
-        productId: initialId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      showToast('❤️ 已加入我的收藏');
-    }
+    const added = await toggle(initialId);
+    showToast(added ? '已放入心願單' : '已從心願單移除');
   };
 
   const handleNavSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -193,7 +152,7 @@ export default function ProductDetailClient({
     ? product.images.filter(img => img && typeof img === 'string' && img.trim() !== '') 
     : [];
   const hasImages = validImages.length > 0;
-  const descText = product.description || "這件選品尚未提供詳細描述，但它絕對值得擁有！";
+  const descText = product.description || '尺寸與顏色見下方。\n現貨狀態以按鈕為準。';
 
   return (
     <div className="bg-[#FAF7F2] text-[#382E2B] min-h-screen font-sans">
@@ -259,7 +218,7 @@ export default function ProductDetailClient({
               type="button"
               onClick={handleToggleFavorite}
               className="w-9 h-9 bg-white rounded-full flex items-center justify-center shrink-0 border border-[#EBE5DF] transition hover:scale-110 cursor-pointer shadow-xs"
-              title={isFavorited ? '取消收藏' : '加入收藏'}
+              title={isFavorited ? '從心願單移除' : '加入心願單'}
             >
               <span className={`text-[16px] transition ${isFavorited ? 'text-[#B35B48] scale-110' : 'text-stone-300 hover:text-stone-500'}`}>
                 {isFavorited ? '♥' : '♡'}
@@ -275,9 +234,7 @@ export default function ProductDetailClient({
             </p>
           )}
           
-          <div className="text-[14px] text-[#6E6058] mb-3 whitespace-pre-wrap leading-[1.8] max-h-none md:h-62.5 md:max-h-62.5 overflow-y-auto pr-2">
-            {descText}
-          </div>
+          <BriefCopy text={descText} className="mb-3" />
           <a href="#size-guide" className="mb-5 inline-block text-[13px] font-semibold text-[#B35B48] underline">
             查看公分尺寸、試穿與洗滌說明
           </a>

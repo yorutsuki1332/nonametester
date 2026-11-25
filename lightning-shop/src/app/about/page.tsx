@@ -4,15 +4,15 @@ import StudioPage from '@/components/StudioPage';
 const CHAPTERS = [
   {
     title: '雲棧在做什麼',
-    body: 'VILLA ATELIER 雲棧是一間選品網店。包包、配飾與日常服飾放在同一張桌子上，讓一件能出門的單品，旁邊就有能一起帶走的顏色與輪廓。',
+    points: ['選品網店', '包包、配飾、日常服飾放在一起', '一件單品旁邊就有能搭配的顏色'],
   },
   {
     title: '怎麼挑選',
-    body: '目錄可以按價格、包款、色系與排列方式收斂。同一款如果有別的顏色，卡片上的色點會直接標出來。組合優惠則把已經搭好的幾件，收成一個價錢。',
+    points: ['可按價格、包款、色系篩選', '同款其他顏色直接看色點', '組合優惠用一個價錢帶走'],
   },
   {
     title: '怎麼送到你手上',
-    body: '商品小計滿 HKD 600 免運。未滿則可選順豐自取點或住宅配送，運費在確認訂單時才決定。出貨後，會員中心會顯示順豐追蹤編號。',
+    points: ['商品小計滿 HKD 600 免運', '未滿可選順豐自取或住宅配送', '出貨後在會員中心看追蹤編號'],
   },
 ];
 
@@ -27,7 +27,14 @@ export default function AboutPage() {
         {CHAPTERS.map((chapter) => (
           <article key={chapter.title} className="rounded-2xl border border-[#EBE5DF] bg-white p-6 sm:p-8">
             <h2 className="mb-3 font-serif text-[20px] text-[#382E2B]">{chapter.title}</h2>
-            <p className="text-[14px] leading-[1.9] text-[#5C4D42]">{chapter.body}</p>
+            <ul className="space-y-2 text-[14px] text-[#5C4D42]">
+              {chapter.points.map((point) => (
+                <li key={point} className="flex gap-2">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B35B48]" aria-hidden />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
           </article>
         ))}
       </div>

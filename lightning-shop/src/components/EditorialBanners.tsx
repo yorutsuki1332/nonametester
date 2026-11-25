@@ -21,9 +21,10 @@ export default function EditorialBanners() {
               <br />
               尋找溫潤且長久的陪伴
             </h3>
-            <p className="max-w-md text-[13px] leading-relaxed text-[#6E6058]">
-              從布料觸感、包袋輪廓到細微五金光澤，記錄 VILLA ATELIER 走訪各地工作室與選物背後的工藝溫度。
-            </p>
+            <ul className="max-w-md space-y-1 text-[13px] leading-relaxed text-[#6E6058]">
+              <li>布料、輪廓、五金</li>
+              <li>工作室走訪的短記</li>
+            </ul>
           </div>
           <div className="mt-8 flex items-center gap-2 text-[13px] font-semibold text-[#382E2B] transition group-hover:text-[#B35B48]">
             <span>閱讀品牌故事</span>
@@ -44,9 +45,10 @@ export default function EditorialBanners() {
               <br />
               大地色調與鬆弛廓形
             </h3>
-            <p className="max-w-md text-[13px] leading-relaxed text-[#D6CEC7]">
-              探索如何將極簡包袋、日常服飾與細緻飾品融入通勤與週末漫步，一鍵檢視造型同款單品。
-            </p>
+            <ul className="max-w-md space-y-1 text-[13px] leading-relaxed text-[#D6CEC7]">
+              <li>包袋、服飾、飾品的日常搭配</li>
+              <li>一鍵看同款單品</li>
+            </ul>
           </div>
           <div className="mt-8 flex items-center gap-2 text-[13px] font-semibold text-[#FAF7F2] transition group-hover:text-[#E8C2B5]">
             <span>探索本季造型畫報</span>

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import StudioPage from '@/components/StudioPage';
+import ProductCard from '@/components/ProductCard';
 import { db } from '@/lib/firebase';
 import { withoutDocumentId } from '@/lib/errors';
 import { bundleOriginalTotal, type ShopBundle } from '@/lib/bundle';
@@ -32,6 +32,12 @@ interface ShelfProduct {
   category?: string;
   images?: string[];
   tag?: string;
+  stock?: number | null;
+  bagType?: string;
+  colorName?: string;
+  colorHex?: string;
+  colorGroup?: string;
+  colors?: { name?: string; hex?: string }[];
 }
 
 interface TierItem {
@@ -41,12 +47,6 @@ interface TierItem {
   threshold: number;
   discount: number;
 }
-
-const CATEGORY_MARK: Record<string, string> = {
-  BAGS: '👜',
-  ACCESSORY: '✨',
-  'DAILY WEAR': '👕',
-};
 
 function clockLabel(date: Date) {
   return date.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -75,6 +75,7 @@ export default function PromotionsPage() {
   const [offers, setOffers] = useState<Offer[]>([]);
   const [bundles, setBundles] = useState<ShopBundle[]>([]);
   const [products, setProducts] = useState<ShelfProduct[]>([]);
+  const [catalog, setCatalog] = useState<ShelfProduct[]>([]);
   const [shelfCount, setShelfCount] = useState(0);
   const [tiers, setTiers] = useState<TierItem[]>([]);
   const [ready, setReady] = useState({ offers: false, bundles: false, products: false });
@@ -116,6 +117,7 @@ export default function PromotionsPage() {
         list.push({ id: doc.id, ...withoutDocumentId(doc.data()) } as ShelfProduct);
       });
       setShelfCount(list.length);
+      setCatalog(list);
       setProducts(list.slice(0, 6));
       mark('products');
     }, () => mark('products'));
@@ -223,25 +225,14 @@ export default function PromotionsPage() {
           <p className="rounded-2xl border border-dashed border-[#EBE5DF] bg-white px-5 py-8 text-center text-[14px] text-[#7A6E65]">現在沒有上架商品。</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => {
-              const image = product.images?.find((item) => item && item.trim());
-              return (
-                <Link key={product.id} href={`/product/${product.id}`} className="overflow-hidden rounded-2xl border border-[#EBE5DF] bg-white no-underline transition hover:-translate-y-1">
-                  <div className="relative flex h-52 items-center justify-center bg-[#F4F0EA]">
-                    {image ? (
-                      <Image src={image} alt={product.name} fill sizes="(max-width: 768px) 100vw, 280px" className="object-cover" />
-                    ) : (
-                      <span className="text-[28px]">{CATEGORY_MARK[product.category || ''] || '✨'}</span>
-                    )}
-                  </div>
-                  <div className="p-4">
-                    {product.tag && <p className="mb-1 text-[11px] font-semibold text-[#B35B48]">{product.tag}</p>}
-                    <h3 className="line-clamp-1 text-[14px] font-medium text-[#382E2B]">{product.name}</h3>
-                    <p className="mt-2 text-[14px] font-semibold text-[#B35B48]">HKD {Number(product.price).toFixed(1)}</p>
-                  </div>
-                </Link>
-              );
-            })}
+            {products.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={{ ...product, category: product.category || '', price: Number(product.price) }}
+                products={catalog}
+                eager={index === 0}
+              />
+            ))}
           </div>
         )}
       </section>

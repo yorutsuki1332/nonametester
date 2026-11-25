@@ -349,7 +349,7 @@ export default function AdminAddProductPage() {
                 <input type="file" accept="image/*" multiple onChange={handleImageSelection} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                 <div className="text-sm text-[#7A6E65] pointer-events-none">
                   📁 <strong className="text-[#382E2B]">點擊此處</strong> 或將圖片檔案拖曳至此上傳<br/>
-                  <span className="text-xs text-[#8C7B70]">可一次選多張，最多 15 張。建議放入不同角度與細節實拍，前台可以放大檢視。</span>
+                  <span className="text-xs text-[#8C7B70]">第一張是封面。第二張會在列表滑過時換成背面或上身照。最多 15 張。</span>
                 </div>
               </div>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(90px,1fr))] gap-3 mt-2.5">

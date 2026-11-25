@@ -520,7 +520,7 @@ export default function AccountPage() {
     { id: 'orders', label: '📦 訂單記錄與進度', count: orders.length },
     { id: 'coupons', label: '🎟️ 專屬優惠卷', count: coupons.length },
     { id: 'credits', label: '💰 購物金紀錄', count: creditLogs.length },
-    { id: 'favorites', label: '❤️ 我的收藏', count: favorites.length },
+    { id: 'favorites', label: '心願單', count: favorites.length },
     { id: 'level', label: '👑 會員等級權益' },
     { id: 'profile', label: '⚙️ 個人資料與安全' }
   ];
@@ -875,13 +875,13 @@ export default function AccountPage() {
 
         {activeTab === 'favorites' && (
           <div className="bg-white border border-[#EBE5DF] rounded-2xl p-6 shadow-xs">
-            <h3 className="font-semibold text-[#382E2B] text-base mb-2">❤️ 我的收藏清單 ({favorites.length})</h3>
-            <p className="text-xs text-[#7A6E65] mb-6">您隨手心動關注的選品，隨時可直接前往購買。</p>
+            <h3 className="font-semibold text-[#382E2B] text-base mb-2">心願單 ({favorites.length})</h3>
+            <p className="text-xs text-[#7A6E65] mb-6">先收下有興趣的單品，逛完再回來挑。</p>
 
             {favorites.length === 0 ? (
               <div className="text-center py-16 bg-[#F4F0EA] rounded-xl border border-dashed border-[#EBE5DF]">
                 <span className="text-4xl block mb-3">💔</span>
-                <p className="text-[#7A6E65] text-sm mb-4">目前尚未收藏任何選品喔</p>
+                <p className="text-[#7A6E65] text-sm mb-4">心願單還是空的。</p>
                 <Link href="/" className="inline-block bg-[#B35B48] text-white px-5 py-2.5 rounded-xl text-xs font-medium hover:bg-[#9B4C3A] transition no-underline">
                   前往首頁挑選商品
                 </Link>

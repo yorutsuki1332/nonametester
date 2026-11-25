@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { db, auth } from '@/lib/firebase';
 import firebase from 'firebase/compat/app';
 import { errorCode, errorMessage, withoutDocumentId } from '@/lib/errors';
@@ -13,7 +12,6 @@ import EditorialBanners from '@/components/EditorialBanners';
 import BundleShelf from '@/components/BundleShelf';
 import SiteFooter from '@/components/SiteFooter';
 import ShippingChoice from '@/components/ShippingChoice';
-import { hotStockLabel } from '@/lib/stock-hint';
 import {
   FREE_SHIPPING_THRESHOLD,
   deliveryOption,
@@ -22,7 +20,7 @@ import {
 } from '@/lib/shipping';
 import { SF_REGIONS, sfPickupLabel } from '@/lib/sf-stores';
 import SfStorePicker from '@/components/SfStorePicker';
-import ColorSwatches from '@/components/ColorSwatches';
+import ProductCard from '@/components/ProductCard';
 import { ProductSkeletonGrid } from '@/components/ProductSkeleton';
 import {
   applyCatalogFilters,
@@ -122,12 +120,6 @@ const CATEGORY_LABEL: Record<string, string> = {
   BAGS: '精選包袋',
   ACCESSORY: '質感飾品',
   'DAILY WEAR': '日常服飾',
-};
-
-const CATEGORY_MARK: Record<string, string> = {
-  BAGS: '👜',
-  ACCESSORY: '💍',
-  'DAILY WEAR': '👕',
 };
 
 function formatShopAmount(value: number) {
@@ -430,8 +422,6 @@ export default function Home() {
   const [userStoreCredit, setUserStoreCredit] = useState<number>(0);
   const [userTotalSpent, setUserTotalSpent] = useState<number>(0);
   const [useCredit, setUseCredit] = useState<boolean>(false);
-  const [userFavorites, setUserFavorites] = useState<{ [productId: string]: boolean }>({});
-
   // 動態會員等級清單
   const [tierList, setTierList] = useState<TierItem[]>([
     { id: 'silver', name: '銀卡會員 Silver', badge: '🥈', threshold: 0, discount: 1.0 },
@@ -455,8 +445,6 @@ export default function Home() {
   const [isToastShow, setIsToastShow] = useState(false);
 
   // 圖片輪播
-  const [sliderIndexes, setSliderIndexes] = useState<{ [key: string]: number }>({});
-  
   // 結帳表單狀態
   const [shippingName, setShippingName] = useState('');
   const [shippingEmail, setShippingEmail] = useState('');
@@ -473,9 +461,6 @@ export default function Home() {
   const [cardCvc, setCardCvc] = useState('');
 
   // 手機滑動紀錄
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-
   useEffect(() => {
     catalogQuery.current = {
       keyword: searchKeyword,
@@ -515,12 +500,9 @@ export default function Home() {
 
     let unsubscribeOrders: (() => void) | null = null;
     let unsubscribeUserDoc: (() => void) | null = null;
-    let unsubscribeFavs: (() => void) | null = null;
-
     const unsubscribeAuth = auth.onAuthStateChanged(async (user) => {
       if (unsubscribeOrders) unsubscribeOrders();
       if (unsubscribeUserDoc) unsubscribeUserDoc();
-      if (unsubscribeFavs) unsubscribeFavs();
 
       let loggedInAccountId = ''; 
       
@@ -588,13 +570,6 @@ export default function Home() {
                 }
               });
 
-            unsubscribeFavs = db.collection("users").doc(loggedInAccountId).collection("favorites").onSnapshot((favSnap) => {
-              const favMap: { [productId: string]: boolean } = {};
-              favSnap.forEach(fDoc => {
-                favMap[fDoc.id] = true;
-              });
-              setUserFavorites(favMap);
-            });
           } else {
             setCurrentAccountId('會員');
             setUserStoreCredit(0);
@@ -613,8 +588,7 @@ export default function Home() {
         setUserStoreCredit(0);
         setUserTotalSpent(0);
         setUserProfile(null);
-        setUserFavorites({});
-        
+
         const guestCart = localStorage.getItem('villa_atelier_cart_guest');
         if (guestCart) {
           try { setCart(JSON.parse(guestCart)); } catch { setCart([]); }
@@ -665,7 +639,6 @@ export default function Home() {
       unsubscribeAuth();
       if (unsubscribeOrders) unsubscribeOrders();
       if (unsubscribeUserDoc) unsubscribeUserDoc();
-      if (unsubscribeFavs) unsubscribeFavs();
     };
   }, []);
 
@@ -769,21 +742,6 @@ export default function Home() {
     }, '批次刪除');
   };
 
-  const addToCart = (productId: string) => {
-    const product = products.find(p => p.id === productId);
-    if (!product) return;
-
-    const existing = cart.find(item => item.id === productId);
-    let updatedCart;
-    if (existing) {
-      updatedCart = cart.map(item => item.id === productId ? { ...item, quantity: item.quantity + 1 } : item);
-    } else {
-      updatedCart = [...cart, { id: product.id, name: product.name, price: Number(product.price), quantity: 1 }];
-    }
-    saveCartToStorage(updatedCart);
-    showToast(`已將「${product.name}」放入購物車`);
-  };
-
   const setCartQuantity = (productId: string, nextQuantity: number) => {
     const quantity = Math.floor(nextQuantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -868,59 +826,6 @@ export default function Home() {
   const checkoutAddress = deliveryMethod === 'sf-pickup' ? sfPickupText : shippingAddress.trim();
   const shippingFee = cart.length === 0 ? 0 : shippingFeeFor(currentSubtotal, deliveryMethod);
   const payableTotal = merchandiseDue + shippingFee;
-
-  const changeSlide = (productId: string, index: number, validLength: number) => {
-    const targetIndex = (index + validLength) % validLength;
-    setSliderIndexes(prev => ({ ...prev, [productId]: targetIndex }));
-  };
-
-  const moveSlide = (productId: string, direction: number, validLength: number) => {
-    const currentIndex = sliderIndexes[productId] || 0;
-    changeSlide(productId, currentIndex + direction, validLength);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-
-  const handleTouchEnd = (productId: string, e: React.TouchEvent, validLength: number) => {
-    const diffX = e.changedTouches[0].clientX - touchStartX.current;
-    const diffY = e.changedTouches[0].clientY - touchStartY.current;
-
-    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 30) {
-      if (diffX < 0) {
-        moveSlide(productId, 1, validLength);
-      } else {
-        moveSlide(productId, -1, validLength);
-      }
-    }
-  };
-
-  const handleToggleFavorite = async (productId: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!currentUser || !currentAccountId) {
-      showAlert('請先登入會員以使用收藏功能！', '會員功能');
-      setIsAuthOpen(true);
-      return;
-    }
-
-    const favRef = db.collection("users").doc(currentAccountId).collection("favorites").doc(productId);
-    const doc = await favRef.get();
-
-    if (doc.exists) {
-      await favRef.delete();
-      showToast('已取消收藏');
-    } else {
-      await favRef.set({
-        productId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      showToast('❤️ 已加入我的收藏');
-    }
-  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1456,72 +1361,9 @@ export default function Home() {
               )}
             </div>
           ) : (
-            filteredProducts.slice(0, curatedLimit).map((p, cardIndex) => {
-              const validImages = p.images ? p.images.filter(img => img && img.trim() !== '') : [];
-              const hasImages = validImages.length > 0;
-              const activeIdx = sliderIndexes[p.id] || 0;
-              const isFavorited = !!userFavorites[p.id];
-              const stockLabel = hotStockLabel(p.tag, p.stock);
-              const soldOut = stockLabel === '已售完';
-
-              return (
-                <div key={p.id} className="bg-white border border-[#EBE5DF] transition duration-400 flex flex-col rounded-xl relative hover:-translate-y-1.5 group shadow-xs overflow-hidden">
-                  {p.tag && (
-                    <div className="absolute top-3.75 left-3.75 text-white text-[10px] font-semibold py-1 px-2.5 z-10 rounded bg-[#B35B48]">
-                      {p.tag}
-                    </div>
-                  )}
-
-                  <button 
-                    onClick={(e) => handleToggleFavorite(p.id, e)}
-                    className="absolute top-3.75 right-3.75 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center z-10 shadow-xs transition hover:scale-110 cursor-pointer"
-                  >
-                    <span className={`text-[16px] transition ${isFavorited ? 'text-[#B35B48] scale-110' : 'text-stone-300 hover:text-stone-500'}`}>
-                      {isFavorited ? '♥' : '♡'}
-                    </span>
-                  </button>
-
-                  <Link href={`/product/${p.id}`} className="no-underline text-inherit block grow">
-                    <div 
-                      className="relative flex h-64 w-full items-center justify-center overflow-hidden bg-[#F4F0EA] touch-pan-y sm:h-85"
-                      onTouchStart={handleTouchStart}
-                      onTouchEnd={(e) => handleTouchEnd(p.id, e, validImages.length)}
-                    >
-                      {hasImages ? (
-                        <>
-                          {validImages.map((img, idx) => (
-                            idx === activeIdx && (
-                              <div key={idx} className="relative w-full h-full">
-                                <Image src={img} alt={p.name} fill sizes="(max-width: 768px) 100vw, 300px" className="object-cover" priority={cardIndex === 0 && idx === 0} loading={cardIndex === 0 && idx === 0 ? 'eager' : 'lazy'} />
-                              </div>
-                            )
-                          ))}
-                        </>
-                      ) : (
-                        <div className="flex flex-col items-center gap-2 px-6 text-center">
-                          <span className="text-[28px]">{CATEGORY_MARK[p.category] || '✨'}</span>
-                          <span className="text-[13px] text-[#A3958B]">{p.name}</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-col grow p-4">
-                      <h3 className="text-[14px] font-medium mb-2 text-[#382E2B] line-clamp-1">{p.name}</h3>
-                      {stockLabel && (
-                        <p className={`mb-1 text-[12px] font-semibold ${soldOut ? 'text-[#7A6E65]' : 'text-[#B35B48]'}`}>{stockLabel}</p>
-                      )}
-                      <div className="text-[14px] font-semibold text-[#B35B48] mb-2">HKD {Number(p.price).toFixed(1)}</div>
-                    </div>
-                  </Link>
-
-                  <div className="p-4 pt-0">
-                    <ColorSwatches product={p} products={products} className="mb-3" />
-                    <button className="affordance w-full bg-[#FAF7F2] border border-[#EBE5DF] rounded-lg py-2.5 text-[13px] font-medium text-[#382E2B] cursor-pointer hover:bg-[#B35B48] hover:text-white disabled:cursor-not-allowed disabled:bg-[#F4F0EA] disabled:text-[#A3958B] disabled:hover:bg-[#F4F0EA] disabled:hover:text-[#A3958B]" onClick={() => addToCart(p.id)} disabled={soldOut}>
-                      {soldOut ? '已售完' : '加入購物車'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })
+            filteredProducts.slice(0, curatedLimit).map((p, cardIndex) => (
+              <ProductCard key={p.id} product={p} products={products} eager={cardIndex === 0} />
+            ))
           )}
         </div>
 
@@ -1617,7 +1459,7 @@ export default function Home() {
         </div>
 
         {cart.length > 0 && (
-          <div className="p-6.25 border-t border-[#EBE5DF] bg-[#F4F0EA]">
+          <div className="max-h-[58vh] overflow-y-auto border-t border-[#EBE5DF] bg-[#F4F0EA] p-4 sm:p-6.25">
             <div className="mb-4">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px]">
                 <span className="font-medium text-[#382E2B]">
@@ -2052,7 +1894,7 @@ export default function Home() {
       )}
 
       {/* Toast 通知 */}
-      <div className={`fixed bottom-8 left-1/2 -translate-x-1/2 bg-[#382E2B] text-[#FAF7F2] py-3 px-6.25 rounded-[30px] text-[13px] font-medium z-4000 transition-all duration-1000 shadow-md ${isToastShow ? 'translate-y-0' : 'translate-y-[300%]'}`}>
+      <div className={`fixed bottom-20 left-1/2 z-4000 w-[min(100vw-2rem,24rem)] -translate-x-1/2 rounded-[30px] bg-[#382E2B] px-6 py-3 text-center text-[13px] font-medium text-[#FAF7F2] shadow-md transition-all duration-1000 md:bottom-8 ${isToastShow ? 'translate-y-0' : 'translate-y-[300%]'}`}>
         {toastMessage}
       </div>
 

@@ -10,7 +10,7 @@ export default function SiteFooter({ onMemberClick }: SiteFooterProps) {
   const linkClass = 'hover:text-[#1E1E1E] transition';
 
   return (
-    <footer className="border-t border-[#EAE6DF] bg-[#FAF9F6] py-14 px-6">
+    <footer className="border-t border-[#EAE6DF] bg-[#FAF9F6] px-6 pt-14 pb-24 md:pb-14">
       <div className="max-w-7xl mx-auto flex flex-col items-center text-center space-y-4">
         <div className="font-serif text-sm tracking-[0.25em] text-[#1E1E1E]">
           VILLA ATELIER

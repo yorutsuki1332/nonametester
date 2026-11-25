@@ -356,13 +356,13 @@ export default function MegaMenu({ selectedCategory, onSelect }: MegaMenuProps) 
   return (
     <div
       onMouseLeave={scheduleCloseMenu}
-      className={`fixed top-18.75 left-0 w-full bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#EFE7DF] z-900 shadow-[0_4px_12px_rgba(56,46,43,0.03)] ${
+      className={`fixed top-18.75 left-0 w-full bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#EFE7DF] z-1600 shadow-[0_4px_12px_rgba(56,46,43,0.03)] ${
         isOpen ? 'max-md:bottom-0 max-md:flex max-md:flex-col' : ''
       }`}
     >
       {/* 膠囊導覽列 */}
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 md:flex-nowrap md:justify-between md:gap-4 md:px-[6%]">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap md:gap-6">
+      <div className="mx-auto flex max-w-7xl flex-nowrap items-center gap-3 px-4 py-2.5 md:justify-between md:gap-4 md:px-[6%]">
+        <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-3 md:gap-6">
         {/* 觸發下滑選單的主按鈕 */}
         <button
           type="button"
@@ -402,14 +402,14 @@ export default function MegaMenu({ selectedCategory, onSelect }: MegaMenuProps) 
 
         <span className="hidden shrink-0 select-none text-[#EBE5DF] md:inline">|</span>
 
-        <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 md:gap-x-5" aria-label="頁面導覽">
+        <nav className="flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-x-auto [scrollbar-width:none] md:gap-x-5 [&::-webkit-scrollbar]:hidden" aria-label="頁面導覽">
           {PAGE_LINKS.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`py-1 text-[13px] tracking-[1px] transition ${
+                className={`shrink-0 py-1 text-[13px] tracking-[1px] whitespace-nowrap transition ${
                   active ? 'font-semibold text-[#B35B48]' : 'text-[#5C4D42] hover:text-[#B35B48]'
                 }`}
               >
@@ -439,7 +439,7 @@ export default function MegaMenu({ selectedCategory, onSelect }: MegaMenuProps) 
           <div className="max-w-7xl mx-auto flex min-h-0 flex-1 flex-col overflow-hidden md:min-h-95 md:flex-row md:overflow-visible">
             {/* 左側：4大分類 (含 120ms Hover Intent 偵測) */}
             <div className="w-full shrink-0 overflow-hidden border-[#EFE7DF] bg-[#FAF6F0] max-md:border-b max-md:px-2 max-md:py-2 md:w-64 md:overflow-visible md:border-b-0 md:border-r md:p-3">
-              <div className="max-md:flex max-md:items-center max-md:gap-2 max-md:overflow-x-auto md:space-y-1.5">
+              <div className="max-md:flex max-md:flex-wrap max-md:gap-2 md:space-y-1.5">
               <div className="hidden px-3 py-1.5 text-[11px] font-medium text-[#9C897B] tracking-wider uppercase md:block">
                 瀏覽商品種類
               </div>
@@ -457,7 +457,7 @@ export default function MegaMenu({ selectedCategory, onSelect }: MegaMenuProps) 
                       replayFade(catKey);
                       onSelect(catKey, '');
                     }}
-                    className={`affordance flex items-center justify-between rounded-xl text-sm cursor-pointer max-md:w-auto max-md:shrink-0 max-md:px-3 max-md:py-2 md:w-full md:px-4 md:py-3 ${
+                    className={`affordance flex items-center justify-between rounded-xl text-sm cursor-pointer max-md:w-auto max-md:px-3 max-md:py-2 md:w-full md:px-4 md:py-3 ${
                       isActive
                         ? 'font-bold bg-[#A8573E] text-white shadow-xs'
                         : 'font-medium text-[#5C4D42] hover:bg-[#F2ECE4]'

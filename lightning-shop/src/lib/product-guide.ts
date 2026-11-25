@@ -608,3 +608,27 @@ export function productGuide(category: string, name: string): ProductGuideConten
   if (key === 'ACCESSORY') return accessoryGuide(name);
   return wearGuide(name);
 }
+
+export function previewLines(category: string, name: string) {
+  const guide = productGuide(category, name);
+  const table = guide.tables[0];
+  const row = table?.rows.find((item) => item.id === guide.matchedId);
+  const lines: string[] = [];
+  if (row && table) {
+    lines.push(table.columns.slice(0, 4).map((column, index) => `${column} ${row.cells[index]}`).join(' · '));
+  } else {
+    lines.push('品名沒有對到固定尺寸，詳細公分在商品頁。');
+  }
+  const surface = guide.material[0];
+  if (surface) lines.push(`${surface.label}：${surface.value}`);
+  return lines;
+}
+
+export function briefPoints(text: string) {
+  const pieces = text
+    .split(/\n+/)
+    .flatMap((line) => line.split(/(?<=[。！？])/))
+    .map((line) => line.trim())
+    .filter((line) => line.length > 1);
+  return pieces.slice(0, 4);
+}
