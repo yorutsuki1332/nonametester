@@ -16,6 +16,7 @@ interface DiscontinuedProduct {
   category: string;
   tag?: string;
   price: number;
+  stock?: number | null;
   description?: string;
   images?: string[];
   sku?: string;
@@ -287,10 +288,12 @@ export default function AdminDiscontinuedListPage() {
         category: product.category,
         tag: product.tag || "",
         price: product.price,
+        stock: typeof product.stock === 'number' ? product.stock : null,
         description: product.description || "",
         images: product.images || [],
         ...variantFields(product),
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        // 保留原上架時間，避免重新上架後被排到「最新」
+        createdAt: product.createdAt || firebase.firestore.FieldValue.serverTimestamp(),
       });
 
       await db.collection("discontinued_products").doc(id).delete();
@@ -327,10 +330,11 @@ export default function AdminDiscontinuedListPage() {
             category: product.category,
             tag: product.tag || "",
             price: product.price,
+            stock: typeof product.stock === 'number' ? product.stock : null,
             description: product.description || "",
             images: product.images || [],
             ...variantFields(product),
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            createdAt: product.createdAt || firebase.firestore.FieldValue.serverTimestamp(),
           });
 
           // 2. 從 discontinued_products 刪除

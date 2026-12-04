@@ -16,10 +16,24 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      // 早期商品仍指向 Firebase Storage；前台 next/image 需允許此網域
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
   // next.config.js
-  allowedDevOrigins: ['192.168.1.131'],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "192.168.1.131",
+    "100.71.88.31",
+    "100.*.*.*",
+    "violette.tail3d5163.ts.net",
+    "*.tail3d5163.ts.net",
+  ],
 };
 
 export default nextConfig;
