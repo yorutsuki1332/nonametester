@@ -8,6 +8,7 @@ import imageCompression from 'browser-image-compression';
 import { errorMessage } from '@/lib/errors';
 import ColorSwatches from '@/components/ColorSwatches';
 import VariantFields from '@/components/VariantFields';
+import { adminAuthHeaders } from '@/lib/admin-auth-client';
 import { variantFields, type CatalogColor } from '@/lib/catalog';
 
 interface DiscontinuedProduct {
@@ -229,11 +230,13 @@ export default function AdminDiscontinuedListPage() {
     setIsUpdating(true);
 
     try {
+      const authHeaders = await adminAuthHeaders();
       const uploadPromises = newImageFiles.map(async (file, i) => {
         const filename = `products/${editId}/${Date.now()}_${i}_${file.name}`;
         
-        const response = await fetch(`/api/upload?filename=${encodeURIComponent(filename)}`, {
+        const response = await fetch(`/api/admin/blob-upload?filename=${encodeURIComponent(filename)}`, {
           method: 'POST',
+          headers: authHeaders,
           body: file,
         });
 
@@ -364,9 +367,26 @@ export default function AdminDiscontinuedListPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
+      const images = (deleteTarget.images || []).filter((url) => typeof url === 'string' && url.trim());
+      if (images.length > 0) {
+        const authHeaders = await adminAuthHeaders();
+        const blobRes = await fetch('/api/blob/delete', {
+          method: 'POST',
+          headers: {
+            ...authHeaders,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ urls: images }),
+        });
+        const blobData = await blobRes.json().catch(() => ({}));
+        if (!blobRes.ok) {
+          throw new Error(blobData.error || '刪除 Vercel Blob 圖片失敗');
+        }
+      }
+
       await db.collection("discontinued_products").doc(deleteTarget.id).delete();
       setIsDeleteOpen(false);
-      showToast('🗑️ 商品已永久刪除！');
+      showToast('🗑️ 商品與圖片已永久刪除！');
     } catch (error: unknown) {
       showAlert('刪除失敗：' + errorMessage(error), '錯誤');
     }

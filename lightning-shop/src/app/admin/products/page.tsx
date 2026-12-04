@@ -8,6 +8,7 @@ import imageCompression from 'browser-image-compression';
 import { errorMessage, withoutDocumentId } from '@/lib/errors';
 import ColorSwatches from '@/components/ColorSwatches';
 import VariantFields from '@/components/VariantFields';
+import { adminAuthHeaders } from '@/lib/admin-auth-client';
 import { variantFields, type CatalogColor } from '@/lib/catalog';
 
 interface Product {
@@ -233,11 +234,13 @@ export default function AdminProductsListPage() {
     setIsUpdating(true);
 
     try {
+      const authHeaders = await adminAuthHeaders();
       const uploadPromises = newImageFiles.map(async (file, i) => {
         const filename = `products/${editId}/${Date.now()}_${i}_${file.name}`;
         
-        const response = await fetch(`/api/upload?filename=${encodeURIComponent(filename)}`, {
+        const response = await fetch(`/api/admin/blob-upload?filename=${encodeURIComponent(filename)}`, {
           method: 'POST',
+          headers: authHeaders,
           body: file,
         });
 

@@ -261,9 +261,11 @@ export default function AccountPage() {
               });
           }
 
-          const ordersQuery: firebase.firestore.Query = docId
-            ? db.collection("orders").where("accountId", "==", docId).orderBy("createdAt", "desc")
-            : db.collection("orders").where("email", "==", user.email || '').orderBy("createdAt", "desc");
+          // Query by Auth email so Firestore rules can allow owner reads without world-readable orders.
+          const ordersQuery: firebase.firestore.Query = db
+            .collection("orders")
+            .where("email", "==", user.email || '')
+            .orderBy("createdAt", "desc");
 
           const unsubscribeOrders = ordersQuery.onSnapshot((snapshot) => {
             const list: Order[] = [];

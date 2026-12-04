@@ -842,10 +842,18 @@ export default function Home() {
 
           const userCred = await auth.createUserWithEmailAndPassword(authEmail, authPassword);
           const newUid = userCred.user?.uid;
+          const idToken = await userCred.user?.getIdToken();
+          if (!idToken) {
+            showAlert('無法取得登入憑證，請稍後再試。', '發送失敗');
+            return;
+          }
 
           const res = await fetch('/api/send-code', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
             body: JSON.stringify({ 
               email: authEmail, 
               accountId: authAccountId,
@@ -1020,18 +1028,17 @@ export default function Home() {
     try {
       const now = new Date();
       const prefix = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-      
-      const querySnapshot = await db.collection("orders").get();
-      let maxIndex = 0;
-      querySnapshot.forEach((doc) => {
-        const orderId = doc.id;
-        if (orderId && orderId.startsWith(prefix)) {
-          const suffix = parseInt(orderId.slice(6), 10);
-          if (!isNaN(suffix) && suffix > maxIndex) maxIndex = suffix;
+      const seqRef = db.collection('settings').doc('order_seq');
+      const customOrderId = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(seqRef);
+        const data = snap.data();
+        let next = 1;
+        if (snap.exists && data?.prefix === prefix && typeof data?.next === 'number' && data.next > 0) {
+          next = data.next;
         }
+        tx.set(seqRef, { prefix, next: next + 1 }, { merge: true });
+        return `${prefix}${String(next).padStart(3, '0')}`;
       });
-
-      const customOrderId = `${prefix}${String(maxIndex + 1).padStart(3, '0')}`;
       
       const orderData = {
         accountId: currentAccountId && currentAccountId !== '會員' ? currentAccountId : null,

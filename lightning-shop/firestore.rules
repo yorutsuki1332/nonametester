@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Console one-time: settings/admins = { emails: ["you@example.com"] }
+    // Keep in sync with ADMIN_EMAILS / NEXT_PUBLIC_ADMIN_EMAILS.
+    function adminEmails() {
+      return exists(/databases/$(database)/documents/settings/admins)
+        ? get(/databases/$(database)/documents/settings/admins).data.emails
+        : [];
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email in adminEmails();
+    }
+
+    function isUserDoc(docId) {
+      return signedIn()
+        && (
+          resource.data.uid == request.auth.uid
+          || resource.data.email == request.auth.token.email
+          || docId == request.auth.uid
+        );
+    }
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /settings/admins {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Guest checkout allocates YYYYMM### via client transaction.
+    match /settings/order_seq {
+      allow read: if true;
+      allow create, update: if true;
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /discontinued_products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /bundles/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /looks/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /journeyPosts/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /coupons/{id} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // Checkout may only decrement usesLeft (guest or member). Admins may change anything.
+      allow update: if isAdmin() || (
+        onlyChanged(['usesLeft'])
+        && request.resource.data.usesLeft is int
+        && request.resource.data.usesLeft >= 0
+        && request.resource.data.usesLeft < resource.data.usesLeft
+      );
+    }
+
+    match /orders/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.email == request.auth.token.email);
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    match /inquiries/{id} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    // Doc id = email. Only that signed-in user may read/delete their own code.
+    // /api/send-code still creates without auth (field-shaped writes only).
+    match /verifications/{email} {
+      allow get: if signedIn() && request.auth.token.email == email;
+      allow list: if false;
+      allow create, update: if request.resource.data.keys().hasOnly(['code', 'accountId', 'uid', 'createdAt', 'verified'])
+        && request.resource.data.code is string
+        && request.resource.data.code.size() == 6
+        && request.resource.data.accountId is string
+        && request.resource.data.accountId.size() > 0
+        && request.resource.data.accountId.size() < 64;
+      allow delete: if signedIn() && request.auth.token.email == email;
+    }
+
+    match /users/{userId} {
+      // Single-doc get stays open so accountId login / register checks work before Auth.
+      // Collection queries stay locked down.
+      allow get: if true;
+      allow list: if isAdmin()
+        || (signedIn() && (
+          resource.data.uid == request.auth.uid
+          || resource.data.email == request.auth.token.email
+        ));
+
+      // Registration / verify may create profile with zero credit.
+      allow create: if request.resource.data.keys().hasAll(['accountId', 'email', 'uid', 'storeCredit'])
+        && request.resource.data.storeCredit == 0
+        && request.resource.data.accountId is string
+        && request.resource.data.email is string;
+
+      allow update: if isAdmin() || (
+        isUserDoc(userId)
+        && (
+          onlyChanged(['name', 'phone', 'gender', 'birthday', 'address', 'updatedAt'])
+          || (
+            onlyChanged(['storeCredit'])
+            && request.resource.data.storeCredit is number
+            && request.resource.data.storeCredit >= 0
+            && request.resource.data.storeCredit < resource.data.storeCredit
+          )
+          || (
+            onlyChanged(['storeCredit', 'name', 'phone', 'gender', 'birthday', 'address', 'updatedAt'])
+            && request.resource.data.storeCredit is number
+            && request.resource.data.storeCredit >= 0
+            && request.resource.data.storeCredit <= resource.data.storeCredit
+          )
+        )
+      );
+
+      allow delete: if isAdmin();
+
+      match /favorites/{favId} {
+        allow read, write: if isAdmin() || (signedIn() && (
+          get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          || userId == request.auth.uid
+        ));
+      }
+
+      match /credit_logs/{logId} {
+        allow read: if isAdmin() || (signedIn() && (
+          get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          || userId == request.auth.uid
+        ));
+        allow create: if isAdmin() || (signedIn() && (
+          get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          || userId == request.auth.uid
+        ));
+        allow update, delete: if isAdmin();
+      }
+    }
+  }
+}

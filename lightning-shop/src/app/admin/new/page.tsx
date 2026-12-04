@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase';
 import firebase from 'firebase/compat/app';
 import imageCompression from 'browser-image-compression';
 import { errorMessage } from '@/lib/errors';
+import { adminAuthHeaders } from '@/lib/admin-auth-client';
 import VariantFields from '@/components/VariantFields';
 import { variantFields, type CatalogColor } from '@/lib/catalog';
 
@@ -166,11 +167,13 @@ export default function AdminAddProductPage() {
     setIsSubmitting(true);
 
     try {
+      const authHeaders = await adminAuthHeaders();
       const uploadPromises = uploadedFiles.map(async (file, i) => {
         const filename = `products/${productSKU}/${Date.now()}_${i}_${file.name}`;
         
-        const response = await fetch(`/api/upload?filename=${encodeURIComponent(filename)}`, {
+        const response = await fetch(`/api/admin/blob-upload?filename=${encodeURIComponent(filename)}`, {
           method: 'POST',
+          headers: authHeaders,
           body: file,
         });
 

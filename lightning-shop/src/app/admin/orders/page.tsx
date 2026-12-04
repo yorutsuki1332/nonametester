@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import firebase from 'firebase/compat/app';
 import { errorMessage } from '@/lib/errors';
+import { adminAuthHeaders } from '@/lib/admin-auth-client';
 
 interface OrderItem {
   id: string;
@@ -121,9 +122,13 @@ export default function AdminOrdersListPage() {
     const email = deliverableEmail(order.email);
     if (!email) return '，訂單沒有信箱，出貨通知未寄出';
     try {
+      const authHeaders = await adminAuthHeaders();
       const mailResponse = await fetch('/api/send-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          ...authHeaders,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           kind: 'shipped',
           email,
